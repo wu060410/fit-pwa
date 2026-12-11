@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>健身记录</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{
+  --bg:#f2f4f7; --card:#ffffff; --text:#222222; --sub:#6b7280; --line:#eef0f3;
+  --input-bg:#ffffff; --border:#d8dde6; --primary:#2563eb; --danger:#dc2626; --gray:#6b7280;
+  --tip-bg:#ecfdf5; --tip-fg:#065f46; --bar:#2563eb;
+}
+body.dark{
+  --bg:#0f1114; --card:#1a1d21; --text:#e6e8ea; --sub:#9aa0a6; --line:#2a2e33;
+  --input-bg:#23272c; --border:#3a4046; --primary:#3b82f6; --danger:#ef4444; --gray:#7b818a;
+  --tip-bg:#123524; --tip-fg:#6ee7b7; --bar:#3b82f6;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{background:var(--bg);color:var(--text);padding-bottom:76px}
+.page{display:none;padding:16px}
+.page.active{display:block}
+.card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 2px 10px #00000010}
+h3{font-size:19px;margin-bottom:14px;color:var(--text)}
+h4{font-size:15px;margin:14px 0 8px;color:var(--text)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+input,select,button{font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--input-bg);color:var(--text)}
+input,select{flex:1;min-width:96px}
+button{background:var(--primary);color:#fff;border:none;cursor:pointer;flex:1;min-width:80px}
+button.secondary{background:var(--gray)}
+button.danger{background:var(--danger)}
+.mini{font-size:13px;padding:7px 10px;min-width:auto;flex:0 0 auto;border-radius:8px;background:var(--gray)}
+.mini.danger{background:var(--danger)}
+.date-group{margin:14px 0 8px;font-weight:bold;color:var(--text);border-left:4px solid var(--primary);padding-left:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item{padding:12px 4px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item:last-child{border-bottom:none}
+.item-main{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.item-sub{font-size:13px;color:var(--sub);word-break:break-all}
+.item-sub.ok{color:#059669}
+.item-sub.miss{color:#d97706}
+.item-actions{display:flex;gap:6px;flex:0 0 auto}
+.warm-tag{font-size:12px;color:#b45309;background:#fef3c7;border-radius:6px;padding:1px 6px;margin-left:6px}
+body.dark .warm-tag{background:#3a2c10;color:#fbbf24}
+#customWrap{display:none}
+#customWrap.show{display:flex}
+.tab-bar{position:fixed;bottom:0;left:0;right:0;height:60px;background:var(--card);display:flex;border-top:1px solid var(--line)}
+.tab-item{flex:1;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:15px}
+.tab-item.active{color:var(--primary);font-weight:bold}
+.supplement-row{display:flex;align-items:center;gap:12px;margin:10px 0}
+.supplement-tip{margin-top:10px;padding:10px;border-radius:10px;background:var(--tip-bg);color:var(--tip-fg)}
+.filter-row{display:flex;gap:8px;margin-bottom:10px}
+.filter-row select{font-size:14px;padding:10px 6px;min-width:0}
+.count-tip{font-size:13px;color:var(--sub);margin-bottom:6px}
+.muted{color:var(--sub);font-size:14px}
+.manage-row{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);gap:8px}
+.manage-row:last-child{border-bottom:none}
+.sub-title{font-size:13px;color:var(--sub);margin:10px 0 4px}
+.check-row{display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:15px}
+.check-row input{flex:0 0 auto;width:22px;height:22px;min-width:auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-box{background:var(--bg);border-radius:12px;padding:12px;text-align:center}
+.stat-num{font-size:22px;font-weight:bold;color:var(--primary)}
+.stat-label{font-size:12px;color:var(--sub);margin-top:4px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:130px;padding:8px 0 0}
+.bar-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.bar{width:100%;background:var(--bar);border-radius:4px 4px 0 0;min-height:2px;transition:height .2s}
+.bar-label{font-size:10px;color:var(--sub);margin-top:4px}
+.part-bar-row{margin-bottom:10px}
+.part-bar-top{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-bottom:4px}
+.part-bar-bg{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.part-bar-fill{height:100%;background:var(--primary);border-radius:6px}
+.pr-row{display:flex;justify-content:space-between;font-size:14px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.pr-row:last-child{border-bottom:none}
+</style>
+</head>
+<body>
+<!-- ============ 页面1：健身训练 ============ -->
+<div id="pageTrain" class="page active">
+  <div class="card">
+    <h3>训练录入</h3>
+    <div class="row">
+      <select id="bodyPart" onchange="onPartChange()">
+        <option value="">选择训练部位</option>
+        <option value="胸">胸</option>
+        <option value="背">背</option>
+        <option value="腿">腿</option>
+        <option value="肩">肩</option>
+        <option value="手臂">手臂</option>
+        <option value="核心">核心</option>
+      </select>
+      <select id="actionName" onchange="onActionChange()">
+        <option value="">先选部位</option>
+      </select>
+    </div>
+    <div class="row" id="customWrap">
+      <input id="customAction" placeholder="输入自定义动作名">
+    </div>
+    <div class="row">
+      <input id="weight" placeholder="重量(kg)" type="number" step="0.5">
+      <select id="rep"></select>
+      <select id="set"></select>
+    </div>
+    <div class="check-row">
+      <input type="checkbox" id="warm">
+      <label for="warm">热身组（不计入容量）</label>
+    </div>
+    <div class="row">
+      <input id="note" placeholder="备注（可留空，如：右肩紧）">
+    </div>
+    <div class="row">
+      <button id="saveBtn" onclick="saveTrain()">保存本组</button>
+      <button id="cancelEditBtn" class="secondary" style="display:none" onclick="cancelEdit()">取消编辑</button>
+      <button class="danger" onclick="clearAllTrain()">清空全部训练</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>训练历史</h3>
+    <div class="filter-row">
+      <select id="filterYear" onchange="onFilterChange()"></select>
+      <select id="filterMonth" onchange="onFilterChange()"></select>
+      <select id="filterDay" onchange="onFilterChange()"></select>
+    </div>
+    <div class="row">
+      <button class="secondary" onclick="resetFilter()">重置筛选</button>
+    </div>
+    <div class="count-tip" id="trainCount"></div>
+    <div id="trainList"></div>
+  </div>
+
+  <div class="card">
+    <h3>训练模板</h3>
+    <div class="muted" style="margin-bottom:10px">在历史里点「存为模板」，之后一键套用到今天</div>
+    <div id="templateList"></div>
+  </div>
+
+  <div class="card">
+    <h3>动作管理</h3>
+    <div class="muted" style="margin-bottom:10px">管理当前选中部位的动作</div>
+    <div id="actionManage"></div>
+  </div>
+</div>
+
+<!-- ============ 页面2：喝水 & 补剂 ============ -->
+<div id="pageWater" class="page">
+  <div class="card">
+    <h3>今日喝水</h3>
+    <div class="row">
+      <button onclick="addWater(200)">+200ml</button>
+      <button onclick="addWater(500)">+500ml</button>
+      <input id="waterCustom" placeholder="自定义 ml" type="number">
+      <button onclick="addCustomWater()">添加</button>
+    </div>
+    <div style="margin-top:10px;font-size:18px">今日水量：<span id="waterVal">0</span> ml</div>
+    <div class="row" style="margin-top:12px">
+      <button class="danger" onclick="clearWater()">清空今日喝水</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>补剂记录（每日一次）</h3>
+    <div class="supplement-row">
+      <span>蛋白粉：</span>
+      <select id="pro">
+        <option value="">未记录</option>
+        <option value="yes">已喝</option>
+        <option value="no">没喝</option>
+      </select>
+    </div>
+    <div class="supplement-row">
+      <span>肌酸：</span>
+      <select id="creatine">
+        <option value="">未记录</option>
+        <option value="yes">已喝</option>
+        <option value="no">没喝</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button onclick="saveSupplement()">保存今日补剂</button>
+    </div>
+    <div id="supplementTip" class="supplement-tip"></div>
+  </div>
+
+  <div class="card">
+    <h3>每日记录历史</h3>
+    <div id="waterHistory"></div>
+  </div>
+</div>
+
+<!-- ============ 页面3：统计 ============ -->
+<div id="pageStats" class="page">
+  <div class="card">
+    <h3>训练统计</h3>
+    <div class="row">
+      <select id="statRange" onchange="renderStats()">
+        <option value="week">本周</option>
+        <option value="month">本月</option>
+        <option value="all">全部</option>
+      </select>
+    </div>
+    <div class="grid2" style="margin-bottom:12px">
+      <div class="stat-box"><div class="stat-num" id="stDays">0</div><div class="stat-label">训练天数</div></div>
+      <div class="stat-box"><div class="stat-num" id="stSets">0</div><div class="stat-label">正式组数</div></div>
+      <div class="stat-box"><div class="stat-num" id="stVol">0</div><div class="stat-label">总容量(kg)</div></div>
+      <div class="stat-box"><div class="stat-num" id="stRecords">0</div><div class="stat-label">记录条数</div></div>
+    </div>
+
+    <h4>容量趋势</h4>
+    <div class="bars" id="trendBars"></div>
+
+    <h4>部位容量分布</h4>
+    <div id="partDist"></div>
+  </div>
+
+  <div class="card">
+    <h3>个人最佳（PR）</h3>
+    <div class="muted" style="margin-bottom:8px">按动作取历史最大重量，热身组不计</div>
+    <div id="prList"></div>
+  </div>
+
+  <div class="card">
+    <h3>设置</h3>
+    <div class="row">
+      <button class="secondary" onclick="toggleTheme()">切换深色 / 浅色</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 底部 Tab ============ -->
+<div class="tab-bar">
+  <div class="tab-item active" data-page="pageTrain" onclick="switchTab(this)">健身训练</div>
+  <div class="tab-item" data-page="pageWater" onclick="switchTab(this)">喝水 & 补剂</div>
+  <div class="tab-item" data-page="pageStats" onclick="switchTab(this)">统计</div>
+</div>
+
+<script>
+/* ================= 基础工具 ================= */
+function pad(n){ return String(n).padStart(2,"0") }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;") }
+function q(s){ return encodeURIComponent(s) }
+function dq(s){ return decodeURIComponent(s) }
+const DB = {
+  get(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : def }catch(e){ return def } },
+  set(k, v){ localStorage.setItem(k, JSON.stringify(v)) }
+};
+function getTodayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+function formatKey(key){
+  const p = key.split("-");
+  if(p.length !== 3) return key;
+  return `${p[0]}-${pad(p[1])}-${pad(p[2])}`;
+}
+function sortKey(key){
+  const p = key.split("-").map(Number);
+  if(p.length !== 3) return 0;
+  return p[0]*10000 + p[1]*100 + p[2];
+}
+function parseTimeStr(time){
+  const datePart = String(time).split(" ")[0];
+  const p = datePart.split(/[\/\-]/).map(Number);
+  if(p.length !== 3 || p.some(isNaN)) return null;
+  return {y:p[0], m:p[1], d:p[2]};
+}
+function dateOf(t){ return new Date(t.y, t.m-1, t.d) }
+
+/* ================= Tab 切换 ================= */
+function switchTab(el){
+  document.querySelectorAll(".tab-item").forEach(t=>t.classList.remove("active"));
+  el.classList.add("active");
+  const targetId = el.dataset.page;
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(targetId).classList.add("active");
+  if(targetId === "pageStats") renderStats();
+  window.scrollTo(0,0);
+}
+
+/* ================= 次数 / 组数 ================= */
+function initRepSet(){
+  const repSel = document.getElementById("rep");
+  repSel.innerHTML = "";
+  for(let i=1;i<=20;i++){
+    const o = document.createElement("option");
+    o.value = i; o.textContent = i + " 次";
+    repSel.appendChild(o);
+  }
+  repSel.value = 10;
+
+  const setSel = document.getElementById("set");
+  setSel.innerHTML = "";
+  for(let i=1;i<=6;i++){
+    const o = document.createElement("option");
+    o.value = i; o.textContent = i + " 组";
+    setSel.appendChild(o);
+  }
+  setSel.value = 3;
+}
+
+/* ================= 主题 ================= */
+function applyTheme(){
+  const s = DB.get("settings", {});
+  document.body.classList.toggle("dark", !!s.dark);
+}
+function toggleTheme(){
+  const s = DB.get("settings", {});
+  s.dark = !s.dark;
+  DB.set("settings", s);
+  applyTheme();
+}
+
+/* ================= 喝水 ================= */
+function loadWater(){
+  const all = DB.get("water", {});
+  document.getElementById("waterVal").innerText = all[getTodayStr()] || 0;
+  renderHistory();
+}
+function addWater(ml){
+  const all = DB.get("water", {});
+  const today = getTodayStr();
+  all[today] = Number(all[today] || 0) + ml;
+  DB.set("water", all);
+  loadWater();
+}
+function addCustomWater(){
+  const v = Number(document.getElementById("waterCustom").value);
+  if(v > 0){ addWater(v); document.getElementById("waterCustom").value = ""; }
+}
+function clearWater(){
+  if(!confirm("确定清空今日喝水记录？")) return;
+  const all = DB.get("water", {});
+  delete all[getTodayStr()];
+  DB.set("water", all);
+  loadWater();
+}
+
+/* ================= 补剂 ================= */
+function getSupplementStatus(rec){
+  if(!rec) return {text:"补剂未记录", cls:"miss"};
+  const miss = [];
+  if(rec.pro === "no") miss.push("蛋白粉未吃");
+  if(rec.creatine === "no") miss.push("肌酸未吃");
+  if(miss.length === 0) return {text:"补剂达标", cls:"ok"};
+  return {text:miss.join("、"), cls:"miss"};
+}
+function loadSupplement(){
+  const data = DB.get("supplement", {});
+  const rec = data[getTodayStr()] || {};
+  document.getElementById("pro").value = rec.pro || "";
+  document.getElementById("creatine").value = rec.creatine || "";
+  renderSupplementTip();
+  renderHistory();
+}
+function saveSupplement(){
+  const data = DB.get("supplement", {});
+  const pro = document.getElementById("pro").value;
+  const cr = document.getElementById("creatine").value;
+  if(!pro || !cr){ alert("蛋白粉和肌酸都需要选择【已喝 / 没喝】"); return; }
+  data[getTodayStr()] = {pro, creatine:cr};
+  DB.set("supplement", data);
+  renderSupplementTip();
+  renderHistory();
+}
+function renderSupplementTip(){
+  const rec = DB.get("supplement", {})[getTodayStr()];
+  const tip = document.getElementById("supplementTip");
+  if(!rec){ tip.innerText = "今日还没有记录补剂"; return; }
+  if(rec.pro === "yes" && rec.creatine === "yes"){
+    tip.innerText = "✅ 今天补剂已全部完成";
+  }else{
+    const arr = [];
+    if(rec.pro === "no") arr.push("蛋白粉");
+    if(rec.creatine === "no") arr.push("肌酸");
+    tip.innerText = "⚠️ 今天未摄入：" + arr.join("、");
+  }
+}
+
+/* ================= 每日历史 ================= */
+function renderHistory(){
+  const waterAll = DB.get("water", {});
+  const supAll = DB.get("supplement", {});
+  const keySet = new Set();
+  Object.keys(waterAll).forEach(k=>{ if(Number(waterAll[k]) > 0) keySet.add(k) });
+  Object.keys(supAll).forEach(k=>keySet.add(k));
+
+  const wrap = document.getElementById("waterHistory");
+  const keys = [...keySet];
+  if(keys.length === 0){
+    wrap.innerHTML = '<div class="muted" style="padding:10px">还没有记录</div>';
+    return;
+  }
+  keys.sort((a,b)=> sortKey(b) - sortKey(a));
+  wrap.innerHTML = "";
+  keys.forEach(key=>{
+    const isToday = key === getTodayStr();
+    const ml = Number(waterAll[key] || 0);
+    const sup = getSupplementStatus(supAll[key]);
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `<div class="item-main">
+        <span>${formatKey(key)}${isToday?"（今天）":""}　${ml} ml</span>
+        <span class="item-sub ${sup.cls}">${sup.text}</span>
+      </div>
+      <div class="item-actions"><button class="mini danger" onclick="delDay('${key}')">删除</button></div>`;
+    wrap.appendChild(div);
+  });
+}
+function delDay(key){
+  if(!confirm("删除 " + formatKey(key) + " 的喝水与补剂记录？")) return;
+  const waterAll = DB.get("water", {});
+  const supAll = DB.get("supplement", {});
+  delete waterAll[key];
+  delete supAll[key];
+  DB.set("water", waterAll);
+  DB.set("supplement", supAll);
+  loadWater();
+  loadSupplement();
+}
+
+/* ================= 动作库 ================= */
+const PART_ACTION_MAP = {
+  "胸":["平板卧推","上斜卧推","绳索夹胸","俯卧撑","双杠臂屈伸"],
+  "背":["引体向上","高位下拉","杠铃划船","单臂划船"],
+  "腿":["深蹲","硬拉","腿举","腿弯举"],
+  "肩":["站姿肩推","侧平举","面拉","俯身飞鸟"],
+  "手臂":["杠铃弯举","绳索下压","锤式弯举"],
+  "核心":["平板支撑","卷腹","俄罗斯转体"]
+};
+const CUSTOM_OPT = "__custom__";
+
+function getCustomMap(){
+  try{
+    const m = DB.get("customActions", {});
+    if(Array.isArray(m) || typeof m !== "object" || m === null) return {};
+    return m;
+  }catch(e){ return {} }
+}
+function saveCustomMap(map){ DB.set("customActions", map) }
+function getCustomActions(part){ return part ? (getCustomMap()[part] || []) : [] }
+function getHiddenMap(){ return DB.get("hiddenBuiltin", {}) }
+function isHidden(part, name){ return (getHiddenMap()[part] || []).includes(name) }
+
+function rememberAction(part, name){
+  if(!part || !name) return;
+  if(PART_ACTION_MAP[part] && PART_ACTION_MAP[part].includes(name)) return;
+  const map = getCustomMap();
+  if(!map[part]) map[part] = [];
+  if(map[part].includes(name)) return;
+  map[part].push(name);
+  saveCustomMap(map);
+}
+
+/* 旧数据迁移：数组 → 按部位分组，多部位都保留 */
+function migrateCustomActions(){
+  const raw = localStorage.getItem("customActions");
+  if(!raw){ saveCustomMap({}); return; }
+  let parsed;
+  try{ parsed = JSON.parse(raw) }catch(e){ saveCustomMap({}); return; }
+  if(!Array.isArray(parsed)){
+    if(typeof parsed !== "object" || parsed === null) saveCustomMap({});
+    return;
+  }
+  const train = DB.get("train", []);
+  const map = {};
+  parsed.forEach(name=>{
+    train.forEach(r=>{
+      if(r.name !== name || !r.part) return;
+      if(!PART_ACTION_MAP[r.part]) return;
+      if(!map[r.part]) map[r.part] = [];
+      if(!map[r.part].includes(name)) map[r.part].push(name);
+    });
+  });
+  saveCustomMap(map);
+}
+
+/* 部位切换 */
+function onPartChange(){
+  const part = document.getElementById("bodyPart").value;
+  const sel = document.getElementById("actionName");
+  sel.innerHTML = "";
+  document.getElementById("customWrap").classList.remove("show");
+  document.getElementById("customAction").value = "";
+
+  if(!part){
+    sel.innerHTML = '<option value="">先选部位</option>';
+    renderActionManage();
+    return;
+  }
+
+  (PART_ACTION_MAP[part] || []).forEach(name=>{
+    if(isHidden(part, name)) return;
+    const o = document.createElement("option");
+    o.value = name; o.textContent = name;
+    sel.appendChild(o);
+  });
+
+  const custom = getCustomActions(part);
+  if(custom.length > 0){
+    const g = document.createElement("optgroup");
+    g.label = "自定义动作";
+    custom.forEach(name=>{
+      const o = document.createElement("option");
+      o.value = name; o.textContent = name;
+      g.appendChild(o);
+    });
+    sel.appendChild(g);
+  }
+
+  const o = document.createElement("option");
+  o.value = CUSTOM_OPT; o.textContent = "＋自定义动作";
+  sel.appendChild(o);
+
+  if(sel.value === CUSTOM_OPT && sel.options.length > 1) sel.selectedIndex = 0;
+  renderActionManage();
+}
+
+function onActionChange(){
+  const val = document.getElementById("actionName").value;
+  const wrap = document.getElementById("customWrap");
+  if(val === CUSTOM_OPT){
+    wrap.classList.add("show");
+    document.getElementById("customAction").focus();
+    return;
+  }
+  wrap.classList.remove("show");
+  document.getElementById("customAction").value = "";
+  // 自动回填上次该动作的重量
+  if(val) prefillWeight(val);
+}
+
+function prefillWeight(name){
+  const arr = DB.get("train", []);
+  for(let i = arr.length - 1; i >= 0; i--){
+    if(arr[i].name === name && arr[i].weight){
+      document.getElementById("weight").value = arr[i].weight;
+      return;
+    }
+  }
+}
+
+/* 动作管理渲染 */
+function renderActionManage(){
+  const part = document.getElementById("bodyPart").value;
+  const box = document.getElementById("actionManage");
+  if(!part){
+    box.innerHTML = '<div class="muted" style="padding:8px 0">先在上面选择训练部位</div>';
+    return;
+  }
+  const builtin = PART_ACTION_MAP[part] || [];
+  const cust = getCustomActions(part);
+  let html = '<div class="sub-title">内置动作</div>';
+  if(builtin.length === 0) html += '<div class="muted">无</div>';
+  builtin.forEach(n=>{
+    const hid = isHidden(part, n);
+    html += `<div class="manage-row"><span class="${hid?'muted':''}">${esc(n)}${hid?'（已隐藏）':''}</span>
+      <button class="mini" onclick="toggleBuiltin('${q(part)}','${q(n)}')">${hid?'恢复':'隐藏'}</button></div>`;
+  });
+  html += '<div class="sub-title">自定义动作</div>';
+  if(cust.length === 0) html += '<div class="muted">暂无自定义动作</div>';
+  cust.forEach(n=>{
+    html += `<div class="manage-row"><span>${esc(n)}</span>
+      <span style="display:flex;gap:6px">
+        <button class="mini" onclick="renameCustom('${q(part)}','${q(n)}')">重命名</button>
+        <button class="mini danger" onclick="delCustom('${q(part)}','${q(n)}')">删除</button>
+      </span></div>`;
+  });
+  box.innerHTML = html;
+}
+
+function toggleBuiltin(partEnc, nameEnc){
+  const part = dq(partEnc), name = dq(nameEnc);
+  const map = getHiddenMap();
+  if(!map[part]) map[part] = [];
+  const i = map[part].indexOf(name);
+  if(i >= 0) map[part].splice(i,1);
+  else map[part].push(name);
+  DB.set("hiddenBuiltin", map);
+  const cur = document.getElementById("actionName").value;
+  onPartChange();
+  const sel = document.getElementById("actionName");
+  if([...sel.options].some(o=>o.value === cur)) sel.value = cur;
+}
+
+function renameCustom(partEnc, nameEnc){
+  const part = dq(partEnc), name = dq(nameEnc);
+  const nv = prompt("新的动作名", name);
+  if(nv === null) return;
+  const newName = nv.trim();
+  if(!newName || newName === name) return;
+  const map = getCustomMap();
+  const list = map[part] || [];
+  if(list.includes(newName)){ alert("该部位已存在同名动作"); return; }
+  map[part] = list.map(x=> x === name ? newName : x);
+  saveCustomMap(map);
+  // 同步历史记录中的动作名，保持统计一致
+  const arr = DB.get("train", []);
+  let changed = 0;
+  arr.forEach(r=>{
+    if(r.part === part && r.name === name){ r.name = newName; changed++; }
+  });
+  if(changed) DB.set("train", arr);
+  onPartChange();
+  rebuildFilters();
+  renderTrain();
+}
+
+function delCustom(partEnc, nameEnc){
+  const part = dq(partEnc), name = dq(nameEnc);
+  if(!confirm("删除自定义动作「" + name + "」？\n（已有训练记录不受影响）")) return;
+  const map = getCustomMap();
+  map[part] = (map[part] || []).filter(x=> x !== name);
+  saveCustomMap(map);
+  onPartChange();
+}
+
+/* ================= 训练记录：读取 ================= */
+function getTrainRaw(){ return DB.get("train", []) }
+function saveTrainRaw(arr){ DB.set("train", arr) }
+function volumeOf(row){
+  if(row.warm) return 0;
+  return Number(row.weight || 0) * Number(row.rep || 0) * Number(row.set || 0);
+}
+function getTrainItems(){
+  const all = getTrainRaw();
+  const items = [];
+  all.forEach((row, idx)=>{
+    const t = parseTimeStr(row.time);
+    if(t) items.push({row, idx, t});
+  });
+  return items;
+}
+
+/* ================= 筛选 ================= */
+function setSelectOptions(id, list, labelFn, allText){
+  const sel = document.getElementById(id);
+  const prev = sel.value;
+  sel.innerHTML = "";
+  const o = document.createElement("option");
+  o.value = ""; o.textContent = allText;
+  sel.appendChild(o);
+  list.forEach(v=>{
+    const op = document.createElement("option");
+    op.value = v; op.textContent = labelFn(v);
+    sel.appendChild(op);
+  });
+  sel.value = list.some(v=> String(v) === prev) ? prev : "";
+}
+function rebuildFilters(){
+  const items = getTrainItems();
+  const years = [...new Set(items.map(x=>x.t.y))].sort((a,b)=>b-a);
+  setSelectOptions("filterYear", years, v=>v+"年", "全部年份");
+
+  const cy = document.getElementById("filterYear").value;
+  const monthSource = items.filter(x=> !cy || x.t.y === Number(cy));
+  const months = [...new Set(monthSource.map(x=>x.t.m))].sort((a,b)=>a-b);
+  setSelectOptions("filterMonth", months, v=>v+"月", "全部月份");
+
+  const cm = document.getElementById("filterMonth").value;
+  const daySource = monthSource.filter(x=> !cm || x.t.m === Number(cm));
+  const days = [...new Set(daySource.map(x=>x.t.d))].sort((a,b)=>a-b);
+  setSelectOptions("filterDay", days, v=>v+"日", "全部日期");
+}
+function onFilterChange(){ rebuildFilters(); renderTrain() }
+function resetFilter(){
+  document.getElementById("filterYear").value = "";
+  document.getElementById("filterMonth").value = "";
+  document.getElementById("filterDay").value = "";
+  rebuildFilters();
+  renderTrain();
+}
+
+/* ================= 历史渲染 ================= */
+function renderTrain(){
+  const items = getTrainItems();
+  const fy = document.getElementById("filterYear").value;
+  const fm = document.getElementById("filterMonth").value;
+  const fd = document.getElementById("filterDay").value;
+
+  const filtered = items.filter(x=>{
+    if(fy && x.t.y !== Number(fy)) return false;
+    if(fm && x.t.m !== Number(fm)) return false;
+    if(fd && x.t.d !== Number(fd)) return false;
+    return true;
+  }).sort((a,b)=> b.idx - a.idx);
+
+  const wrap = document.getElementById("trainList");
+  document.getElementById("trainCount").innerText = "共 " + filtered.length + " 条记录";
+  wrap.innerHTML = "";
+  if(filtered.length === 0){
+    wrap.innerHTML = '<div class="muted" style="padding:10px">没有符合条件的记录</div>';
+    return;
+  }
+
+  let lastDate = "";
+  filtered.forEach(({row, idx, t})=>{
+    const dateStr = `${t.y}-${pad(t.m)}-${pad(t.d)}`;
+    if(dateStr !== lastDate){
+      lastDate = dateStr;
+      const h = document.createElement("div");
+      h.className = "date-group";
+      h.innerHTML = `<span>${dateStr}</span>
+        <button class="mini" onclick="saveDayAsTemplate('${dateStr}')">存为模板</button>`;
+      wrap.appendChild(h);
+    }
+    const div = document.createElement("div");
+    div.className = "item";
+    const warmTag = row.warm ? '<span class="warm-tag">热身</span>' : '';
+    const noteLine = row.note ? `<span class="item-sub">备注：${esc(row.note)}</span>` : '';
+    div.innerHTML = `<div class="item-main">
+        <span>${esc(row.part)}｜${esc(row.name)}｜${row.weight}kg × ${row.rep} × ${row.set}组${warmTag}</span>
+        ${noteLine}
+      </div>
+      <div class="item-actions">
+        <button class="mini" onclick="editTrain(${idx})">编辑</button>
+        <button class="mini danger" onclick="delTrain(${idx})">删除</button>
+      </div>`;
+    wrap.appendChild(div);
+  });
+}
+
+/* ================= 保存 / 编辑 ================= */
+let editingIndex = null;
+
+function updateSaveButton(){
+  const btn = document.getElementById("saveBtn");
+  const cancel = document.getElementById("cancelEditBtn");
+  if(editingIndex === null){
+    btn.textContent = "保存本组";
+    cancel.style.display = "none";
+  }else{
+    btn.textContent = "保存修改";
+    cancel.style.display = "";
+  }
+}
+
+function editTrain(i){
+  const row = getTrainRaw()[i];
+  if(!row) return;
+  document.getElementById("bodyPart").value = row.part;
+  onPartChange();
+  const sel = document.getElementById("actionName");
+  if(![...sel.options].some(o=>o.value === row.name)){
+    const o = document.createElement("option");
+    o.value = row.name; o.textContent = row.name;
+    sel.appendChild(o);
+  }
+  sel.value = row.name;
+  document.getElementById("weight").value = row.weight;
+  document.getElementById("rep").value = row.rep;
+  document.getElementById("set").value = row.set;
+  document.getElementById("warm").checked = !!row.warm;
+  document.getElementById("note").value = row.note || "";
+  editingIndex = i;
+  updateSaveButton();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function cancelEdit(){
+  editingIndex = null;
+  document.getElementById("weight").value = "";
+  document.getElementById("note").value = "";
+  document.getElementById("warm").checked = false;
+  updateSaveButton();
+}
+
+function saveTrain(){
+  const part = document.getElementById("bodyPart").value;
+  const selVal = document.getElementById("actionName").value;
+  const customVal = document.getElementById("customAction").value.trim();
+  let name = selVal === CUSTOM_OPT ? customVal : selVal;
+
+  const weight = document.getElementById("weight").value.trim();
+  const rep = document.getElementById("rep").value;
+  const set = document.getElementById("set").value;
+  const warm = document.getElementById("warm").checked;
+  const note = document.getElementById("note").value.trim();
+
+  if(!part){ alert("请选择训练部位"); return; }
+  if(!name){ alert("请选择动作，或填写自定义动作名"); return; }
+  if(!weight){ alert("请填写重量"); return; }
+
+  const arr = getTrainRaw();
+  if(editingIndex !== null){
+    const old = arr[editingIndex];
+    arr[editingIndex] = {
+      part, name, weight, rep, set, warm, note,
+      time: old ? old.time : new Date().toLocaleString()
+    };
+    editingIndex = null;
+  }else{
+    arr.push({ part, name, weight, rep, set, warm, note, time: new Date().toLocaleString() });
+  }
+  saveTrainRaw(arr);
+
+  rememberAction(part, name);
+
+  // 保留动作、重量、次数、组数，只清备注和热身，方便连着做
+  document.getElementById("note").value = "";
+  document.getElementById("warm").checked = false;
+  updateSaveButton();
+
+  onPartChange();
+  const sel = document.getElementById("actionName");
+  if([...sel.options].some(o=>o.value === name)) sel.value = name;
+  document.getElementById("weight").value = weight;
+
+  rebuildFilters();
+  renderTrain();
+}
+
+function delTrain(i){
+  if(!confirm("删除这条训练？")) return;
+  const arr = getTrainRaw();
+  arr.splice(i,1);
+  saveTrainRaw(arr);
+  if(editingIndex === i){ editingIndex = null; updateSaveButton(); }
+  rebuildFilters();
+  renderTrain();
+}
+
+function clearAllTrain(){
+  if(!confirm("⚠️ 全部训练记录会清除，确认？")) return;
+  localStorage.removeItem("train");
+  editingIndex = null;
+  updateSaveButton();
+  rebuildFilters();
+  renderTrain();
+}
+
+/* ================= 模板 ================= */
+function saveDayAsTemplate(dateStr){
+  const arr = getTrainRaw();
+  const items = [];
+  arr.forEach(r=>{
+    const t = parseTimeStr(r.time);
+    if(!t) return;
+    if(`${t.y}-${pad(t.m)}-${pad(t.d)}` !== dateStr) return;
+    items.push({part:r.part, name:r.name, weight:r.weight, rep:r.rep, set:r.set, warm:!!r.warm, note:r.note||""});
+  });
+  if(items.length === 0){ alert("这天没有可保存的记录"); return; }
+  const nv = prompt("模板名称", dateStr + " 训练");
+  if(nv === null) return;
+  const templates = DB.get("templates", []);
+  templates.push({ name: (nv.trim() || dateStr + " 训练"), items, created: Date.now() });
+  DB.set("templates", templates);
+  renderTemplates();
+  alert("已保存模板，共 " + items.length + " 条动作");
+}
+
+function applyTemplate(i){
+  const templates = DB.get("templates", []);
+  const tpl = templates[i];
+  if(!tpl) return;
+  if(!confirm("把「" + tpl.name + "」的 " + tpl.items.length + " 条动作记录到今天？")) return;
+  const arr = getTrainRaw();
+  const now = new Date().toLocaleString();
+  tpl.items.forEach(it=>{
+    arr.push({
+      part: it.part, name: it.name, weight: it.weight, rep: it.rep,
+      set: it.set, warm: !!it.warm, note: it.note || "", time: now
+    });
+  });
+  saveTrainRaw(arr);
+  rebuildFilters();
+  renderTrain();
+  alert("已添加，可在历史里修改重量");
+}
+
+function delTemplate(i){
+  const templates = DB.get("templates", []);
+  if(!templates[i]) return;
+  if(!confirm("删除模板「" + templates[i].name + "」？")) return;
+  templates.splice(i,1);
+  DB.set("templates", templates);
+  renderTemplates();
+}
+
+function renderTemplates(){
+  const templates = DB.get("templates", []);
+  const box = document.getElementById("templateList");
+  if(templates.length === 0){
+    box.innerHTML = '<div class="muted">还没有模板</div>';
+    return;
+  }
+  box.innerHTML = "";
+  templates.forEach((t, i)=>{
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `<div class="item-main">
+        <span>${esc(t.name)}</span>
+        <span class="item-sub">${t.items.length} 个动作</span>
+      </div>
+      <div class="item-actions">
+        <button class="mini" onclick="applyTemplate(${i})">套用</button>
+        <button class="mini danger" onclick="delTemplate(${i})">删除</button>
+      </div>`;
+    box.appendChild(div);
+  });
+}
+
+/* ================= 统计 ================= */
+function renderStats(){
+  const range = document.getElementById("statRange").value;
+  const all = getTrainRaw().filter(r=> parseTimeStr(r.time));
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let from;
+  if(range === "week"){
+    const dow = (now.getDay() + 6) % 7;
+    from = new Date(todayStart);
+    from.setDate(from.getDate() - dow);
+  }else if(range === "month"){
+    from = new Date(now.getFullYear(), now.getMonth(), 1);
+  }else{
+    from = new Date(2000, 0, 1);
+  }
+
+  const list = [];
+  all.forEach(r=>{
+    const t = parseTimeStr(r.time);
+    if(dateOf(t) >= from) list.push({row:r, t});
+  });
+
+  // 概览
+  const daySet = new Set();
+  let totalSets = 0, totalVol = 0;
+  list.forEach(({row,t})=>{
+    daySet.add(`${t.y}-${t.m}-${t.d}`);
+    if(!row.warm){
+      totalSets += Number(row.set || 0);
+      totalVol += volumeOf(row);
+    }
+  });
+  document.getElementById("stDays").innerText = daySet.size;
+  document.getElementById("stSets").innerText = totalSets;
+  document.getElementById("stVol").innerText = Math.round(totalVol);
+  document.getElementById("stRecords").innerText = list.length;
+
+  // 趋势
+  const buckets = [];
+  if(range === "week"){
+    const dow = (now.getDay() + 6) % 7;
+    const start = new Date(todayStart);
+    start.setDate(start.getDate() - dow);
+    const labels = ["一","二","三","四","五","六","日"];
+    for(let i=0;i<7;i++){
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      buckets.push({ key:`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`, label:labels[i], vol:0 });
+    }
+    list.forEach(({row,t})=>{
+      const k = `${t.y}-${t.m}-${t.d}`;
+      const b = buckets.find(x=>x.key === k);
+      if(b) b.vol += volumeOf(row);
+    });
+  }else if(range === "month"){
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+    const weeks = Math.ceil(daysInMonth / 7);
+    for(let w=1; w<=weeks; w++) buckets.push({label:"第"+w+"周", vol:0});
+    list.forEach(({row,t})=>{
+      const idx = Math.floor((t.d - 1) / 7);
+      if(buckets[idx]) buckets[idx].vol += volumeOf(row);
+    });
+  }else{
+    const map = {};
+    list.forEach(({row,t})=>{
+      const k = `${t.y}-${pad(t.m)}`;
+      map[k] = (map[k] || 0) + volumeOf(row);
+    });
+    Object.keys(map).sort().slice(-12).forEach(k=>{
+      const mm = Number(k.split("-")[1]);
+      buckets.push({ label: mm + "月", vol: map[k] });
+    });
+  }
+
+  const bars = document.getElementById("trendBars");
+  const maxV = Math.max(1, ...buckets.map(b=>b.vol));
+  bars.innerHTML = "";
+  if(buckets.length === 0){
+    bars.innerHTML = '<div class="muted">该区间没有记录</div>';
+  }else{
+    buckets.forEach(b=>{
+      const h = b.vol > 0 ? Math.max(4, Math.round(b.vol / maxV * 100)) : 2;
+      const col = document.createElement("div");
+      col.className = "bar-col";
+      col.innerHTML = `<div class="bar" style="height:${h}%"></div><div class="bar-label">${b.label}</div>`;
+      bars.appendChild(col);
+    });
+  }
+
+  // 部位分布
+  const partMap = {};
+  list.forEach(({row})=>{
+    const v = volumeOf(row);
+    if(v <= 0) return;
+    partMap[row.part] = (partMap[row.part] || 0) + v;
+  });
+  const partArr = Object.entries(partMap).sort((a,b)=> b[1] - a[1]);
+  const partBox = document.getElementById("partDist");
+  if(partArr.length === 0){
+    partBox.innerHTML = '<div class="muted">该区间没有容量数据</div>';
+  }else{
+    const maxPart = partArr[0][1];
+    partBox.innerHTML = partArr.map(([p, v])=>`
+      <div class="part-bar-row">
+        <div class="part-bar-top"><span>${esc(p)}</span><span>${Math.round(v)} kg</span></div>
+        <div class="part-bar-bg"><div class="part-bar-fill" style="width:${Math.round(v/maxPart*100)}%"></div></div>
+      </div>`).join("");
+  }
+
+  renderPR();
+}
+
+function renderPR(){
+  const all = getTrainRaw().filter(r=> !r.warm && parseTimeStr(r.time));
+  const best = {};
+  all.forEach(r=>{
+    const w = Number(r.weight || 0);
+    const rep = Number(r.rep || 0);
+    if(!best[r.name]){
+      best[r.name] = { weight:w, rep:rep, part:r.part, time:r.time, set:r.set };
+    } else {
+      const curr = best[r.name];
+      // 重量更高，或者重量相等但次数更高，才更新
+      if(w > curr.weight || (w === curr.weight && rep > curr.rep)){
+        best[r.name] = { weight:w, rep:rep, part:r.part, time:r.time, set:r.set };
+      }
+    }
+  });
+  const arr = Object.entries(best).sort((a,b)=> b[1].weight - a[1].weight);
+  const box = document.getElementById("prList");
+  if(arr.length === 0){
+    box.innerHTML = '<div class="muted">还没有数据</div>';
+    return;
+  }
+  box.innerHTML = arr.slice(0, 12).map(([name, info])=>{
+    const t = parseTimeStr(info.time);
+    const dStr = t ? `${t.y}-${pad(t.m)}-${pad(t.d)}` : "";
+    const repTxt = info.rep ? ` × ${info.rep}次` : "";
+    const setTxt = info.set ? ` · ${info.set}组` : "";
+    return `<div class="pr-row">
+      <span>${esc(name)}<span class="muted" style="font-size:12px"> · ${esc(info.part || "")}</span></span>
+      <span><b>${info.weight}kg</b><span class="muted" style="font-size:12px">${repTxt}${setTxt} · ${dStr}</span></span>
+    </div>`;
+  }).join("");
+}
+
+
+/* ================= 初始化 ================= */
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js");
+}
+applyTheme();
+initRepSet();
+migrateCustomActions();
+rebuildFilters();
+renderTrain();
+renderTemplates();
+renderActionManage();
+loadWater();
+loadSupplement();
+renderStats();
+updateSaveButton();
+</script>
+</body>
+</html>
