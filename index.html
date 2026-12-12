@@ -179,6 +179,13 @@ button.ghost{background:transparent;border:1px solid var(--border);color:var(--s
     </div>
     <div id="dayRecordList"></div>
   </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px">
+      <h3 style="margin-bottom:0">补剂</h3>
+      <button id="daySuppBtn" class="mini ghost" style="margin:0" onclick="editDaySupp()">＋ 添加</button>
+    </div>
+    <div id="daySuppBody"></div>
+  </div>
 </div>
 
 <!-- ============ 页面3：补剂 ============ -->
@@ -688,6 +695,7 @@ function renderCalendar(){
   });
 
   renderDayRecord();
+  renderDaySupp();
 }
 
 function calMove(dir){
@@ -727,6 +735,65 @@ function renderDayRecord(){
       </div>`;
     box.appendChild(div);
   });
+}
+
+/* ============ 记录页：该日补剂（只读展示） ============ */
+function daySuppTipText(rec){
+  if(!rec || (!rec.pro && !rec.creatine)) return "这天还没有记录补剂";
+  if(rec.pro==="yes" && rec.creatine==="yes") return "✅ 当天补剂达标，全部完成";
+  if(rec.pro==="no" && rec.creatine==="no") return "⚠️ 当天什么都没吃";
+  const miss=[];
+  if(rec.pro==="no") miss.push("蛋白粉");
+  if(rec.creatine==="no") miss.push("肌酸");
+  return "⚠️ 当天缺：" + miss.join("、");
+}
+function suppLabel(v){ return v==="yes"?"已喝":v==="no"?"没喝":"未记录"; }
+function renderDaySupp(){
+  const rec = DB.get("supplement", {})[selectedDate] || {};
+  const body = document.getElementById("daySuppBody");
+  body.innerHTML = `
+    <div class="item"><div class="item-main"><span>蛋白粉：${suppLabel(rec.pro)}</span></div></div>
+    <div class="item"><div class="item-main"><span>肌酸：${suppLabel(rec.creatine)}</span></div></div>
+    <div id="daySuppTip" class="supplement-tip">${daySuppTipText(rec)}</div>`;
+  document.getElementById("daySuppBtn").textContent = (rec.pro || rec.creatine) ? "编辑" : "＋ 添加";
+}
+
+/* 展开该日补剂编辑表单 */
+function editDaySupp(){
+  const rec = DB.get("supplement", {})[selectedDate] || {};
+  const body = document.getElementById("daySuppBody");
+  body.innerHTML = `
+    <div class="supplement-row">
+      <span>蛋白粉：</span>
+      <select id="dayPro">
+        <option value="">未记录</option>
+        <option value="yes" ${rec.pro==="yes"?"selected":""}>已喝</option>
+        <option value="no" ${rec.pro==="no"?"selected":""}>没喝</option>
+      </select>
+    </div>
+    <div class="supplement-row">
+      <span>肌酸：</span>
+      <select id="dayCreatine">
+        <option value="">未记录</option>
+        <option value="yes" ${rec.creatine==="yes"?"selected":""}>已喝</option>
+        <option value="no" ${rec.creatine==="no"?"selected":""}>没喝</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button onclick="saveDaySupplement()">保存</button>
+      <button class="ghost" onclick="renderDaySupp()">取消</button>
+    </div>`;
+}
+function saveDaySupplement(){
+  const pro = document.getElementById("dayPro").value;
+  const cr = document.getElementById("dayCreatine").value;
+  if(!pro || !cr){ alert("蛋白粉和肌酸都需要选择【已喝 / 没喝】"); return; }
+  const data = DB.get("supplement", {});
+  data[selectedDate] = {pro, creatine:cr};
+  DB.set("supplement", data);
+  if(selectedDate === getTodayStr()) loadSupplement();
+  renderDaySupp();
+  alert("已保存");
 }
 
 /* ================= 喝水 ================= */
